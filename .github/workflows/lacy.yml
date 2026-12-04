@@ -1,0 +1,19 @@
+name: Lacy live moments
+on:
+  schedule:
+    - cron: "0 21 * * *"
+    - cron: "55 2 * * *"
+  workflow_dispatch: {}
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 358
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q yt-dlp
+      - run: python watch_cloud.py
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          CHANNEL: lacy
