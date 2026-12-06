@@ -1,12 +1,16 @@
-name: Lacy live moments
+name: Live moments (Lacy + Clix)
 on:
   schedule:
-    - cron: "0 21 * * *"
-    - cron: "55 2 * * *"
+    - cron: "0 21 * * *"   # 2:30 AM IST, covers 21:00-02:50 UTC
+    - cron: "55 2 * * *"   # 8:25 AM IST, covers 02:55-08:45 UTC
   workflow_dispatch: {}
 jobs:
   watch:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        channel: [lacy, clix]
     timeout-minutes: 358
     steps:
       - uses: actions/checkout@v4
@@ -16,4 +20,4 @@ jobs:
       - run: python watch_cloud.py
         env:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
-          CHANNEL: lacy
+          CHANNEL: ${{ matrix.channel }}

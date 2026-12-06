@@ -1,10 +1,10 @@
 """Cloud version of the Lacy live-moment watcher (runs on GitHub Actions).
-Polls the streamer's Twitch clips every 3 min for ~5h50m. When viewers clip a NEW moment (3+ different viewer
+Polls the streamer's Twitch clips every 3 min for ~5h50m. When viewers clip a NEW moment (5+ different viewer
 titles or 150+ views within 90 s), it posts the moment + clip links to a Discord webhook (secret DISCORD_WEBHOOK)."""
 import os, re, json, time, subprocess, urllib.request
 CH = os.environ.get("CHANNEL", "lacy"); HOOK = os.environ["DISCORD_WEBHOOK"]
 RUN_FOR = float(os.environ.get("RUN_MINUTES", "350")) * 60; START = time.time()
-STREAMY = re.compile(r"moment \d|^clip ?\d*$|TAPCAP|!CLIP|🏆|🎄|👑|KING OF LA|GIVEAWAY", re.I)
+STREAMY = re.compile(r"moment \d|^clip ?\d*$|TAPCAP|!CLIP|🏆|🎄|👑|KING OF LA|GIVEAWAY|🕊|⭐|!CLIPPING", re.I)
 
 def sh(c): return subprocess.run(c, capture_output=True, text=True).stdout
 def live(): return sh(["yt-dlp", "--no-warnings", "--skip-download", "--print", "%(is_live)s", f"https://www.twitch.tv/{CH}"]).strip() == "True"
@@ -39,8 +39,9 @@ while time.time() - START < RUN_FOR:
         if L:
             for m in moments():
                 k = m["t0"] // 60
-                if k in seen or time.time() - m["t0"] > 3 * 3600: continue
-                if m["distinct"] >= 3 or m["views"] >= 150:
+                # Twitch's listing shifts a moment's first clip between polls: within 5 min of a seen one = same moment
+                if any(abs(k - s) <= 5 for s in seen) or time.time() - m["t0"] > 45 * 60: continue
+                if m["distinct"] >= 5 or m["views"] >= 150:
                     seen.add(k)
                     lines = "\n".join(f"• {e['title']} ({e.get('view_count') or 0} views) {e['url']}" for e in m["top"])
                     post(f"🎬 **New {CH} moment** ({m['distinct']} viewers clipped it, {m['views']} views)\n{lines}")
